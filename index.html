@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CBM 부피중량 계산기</title>
+<meta name="claude:search" content="박스 가로·세로·높이와 수량, 무게를 넣으면 CBM, 부피중량, 청구중량을 바로 계산해 주는 물류 계산기입니다. 특송(5000)과 항공·EMS(6000) 기준을 고를 수 있고 해상 LCL 운임톤과 컨테이너 적재율도 보여 줍니다. 택배 상자 라벨처럼 크라프트지 색감의 화면에 박스 그림이 입력한 크기대로 바뀝니다.">
+<meta name="description" content="CBM 계산기, 부피중량 계산기, 청구중량 계산. 박스 크기와 수량만 넣으면 CBM·CFT, DHL·FedEx·UPS 특송(5000), 항공·EMS(6000) 부피중량과 해상 LCL 운임톤을 바로 계산합니다.">
+<meta name="keywords" content="CBM 계산기, 부피중량 계산기, 청구중량, 실중량, 부피무게, 해외배송 부피중량, DHL 부피중량, EMS 부피중량, LCL 운임톤, CBM 계산법">
+<meta property="og:title" content="CBM · 부피중량 계산기">
+<meta property="og:description" content="박스 크기만 넣으면 CBM, 부피중량, 청구중량을 바로 계산합니다.">
+<meta property="og:type" content="website">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 현장 실무자가 바로 쓰는 단단한 도구, 군더더기 없이
+   IDEA: 수출 박스에 붙는 화물 라벨 — 크라프트지 위 검정 스텐실과 빨간 경고색
+   PICTURE: 입력한 치수대로 모양이 바뀌는 큰 등각 박스 + 라벨 위 큰 청구중량
+   COLOUR/TYPE: 크라프트 #e9d9bf, 먹색 #23180f, 박스 갈색 #b7814a, 경고 빨강 #d4261c / Black Han Sans + Noto Sans KR
+   LAYOUT: 상단 제목, 왼쪽 입력 · 오른쪽 라벨 결과, 아래 계산법과 FAQ */
+:root{color-scheme:light dark;--bg:light-dark(#e9d9bf,#1c140d);--ink:light-dark(#23180f,#f1e4cf);--card:light-dark(#fbf5ea,#2a1f15);--line:light-dark(#23180f,#cdb796);--soft:light-dark(#6d5640,#b9a283);--box:light-dark(#b7814a,#a8733f);--red:#d4261c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+input,select,button{font:inherit;font-size:16px;color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header.band{padding-bottom:12px}
+header h1{font-size:clamp(34px,5vw,52px)}
+header p{max-width:62ch;margin:12px 0 0;color:var(--soft)}
+</style>
+<header class="band"><div class="wrap">
+  <h1>CBM · 부피중량 계산기</h1>
+  <p>박스 크기와 수량, 무게만 넣으면 CBM, 부피중량, 실제로 운임이 붙는 청구중량을 바로 계산합니다. 특송·항공·해상 기준을 한 화면에서 비교하세요.</p>
+</div></header>
+
+<style>
+.main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(18px,3vw,36px);align-items:start}
+.panel{background:var(--card);border:2px solid var(--line);border-radius:6px;padding:clamp(16px,2.4vw,26px)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bar h2{font-size:24px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 14px;min-height:40px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.rowc{border-top:1px dashed var(--soft);padding:14px 0}
+.rowc:first-of-type{border-top:0;padding-top:4px}
+.rh{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:8px}
+.fields{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+label{display:block;font-size:13px;color:var(--soft)}
+.fields input{width:100%;height:44px;padding:0 10px;border:1.5px solid var(--soft);border-radius:4px;background:var(--bg);text-align:right}
+.x{border:0;background:none;color:var(--red);cursor:pointer;min-height:36px;padding:0 6px;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn{border:2px solid var(--line);background:none;border-radius:6px;padding:0 14px;min-height:44px;cursor:pointer;font-weight:700}
+.btn.dark{background:var(--ink);color:var(--card)}
+select{height:44px;border:2px solid var(--line);border-radius:6px;background:var(--card);padding:0 10px}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.label{order:-1}}
+@media(max-width:520px){.fields{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+<main class="band" style="padding-top:12px"><div class="wrap main">
+
+  <section class="panel" aria-label="박스 입력">
+    <div class="bar">
+      <h2>박스 정보</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <div class="seg" role="group" aria-label="길이 단위"><button id="u-cm" aria-pressed="true">cm</button><button id="u-in" aria-pressed="false">inch</button></div>
+        <div class="seg" role="group" aria-label="무게 단위"><button id="w-kg" aria-pressed="true">kg</button><button id="w-lb" aria-pressed="false">lb</button></div>
+      </div>
+    </div>
+    <div id="rows"></div>
+    <div class="tools">
+      <button class="btn dark" id="add">+ 박스 추가</button>
+      <select id="preset" aria-label="자주 쓰는 박스 크기">
+        <option value="">자주 쓰는 박스 크기 넣기</option>
+        <option value="22,19,9">우체국 1호 (22×19×9)</option>
+        <option value="27,18,15">우체국 2호 (27×18×15)</option>
+        <option value="34,25,21">우체국 3호 (34×25×21)</option>
+        <option value="41,31,28">우체국 4호 (41×31×28)</option>
+        <option value="48,38,34">우체국 5호 (48×38×34)</option>
+        <option value="52,48,40">우체국 6호 (52×48×40)</option>
+        <option value="120,100,150">팔레트 적재 (120×100×150)</option>
+      </select>
+      <button class="btn" id="reset">초기화</button>
+    </div>
+    <p style="font-size:13px;color:var(--soft);margin:12px 0 0">처음 화면의 숫자는 예시 값입니다. 박스 크기는 cm 기준이며 업체마다 조금씩 다를 수 있습니다.</p>
+  </section>
+
+  <style>
+  .label{position:relative;background:var(--card);border:2px solid var(--line);border-radius:6px;overflow:hidden}
+  .lhead{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--card);padding:10px 18px;font-weight:700;font-size:14px}
+  .lhead b{background:var(--red);color:#fff;padding:2px 8px;border-radius:3px;font-weight:700}
+  .lbody{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;padding:18px;align-items:center}
+  .big{font-size:clamp(44px,7vw,72px);color:var(--red);white-space:nowrap}
+  .big small{font-size:.4em;color:var(--ink);margin-left:4px}
+  .fig{position:relative;min-height:190px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+  .why{font-size:14px;color:var(--soft);margin:6px 0 0}
+  .div{padding:0 18px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .div label{color:var(--ink);font-weight:700;font-size:14px}
+  #cdiv{width:96px;height:44px;border:2px solid var(--line);border-radius:6px;background:var(--bg);padding:0 8px;text-align:right}
+  .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:2px solid var(--line)}
+  .stat{padding:12px 18px;border-bottom:1px solid var(--soft)}
+  .stat:nth-child(odd){border-right:1px solid var(--soft)}
+  .stat span{display:block;font-size:13px;color:var(--soft)}
+  .stat strong{font-size:22px;white-space:nowrap}
+  .cont{padding:14px 18px}
+  .meter{height:14px;border:1.5px solid var(--line);border-radius:3px;margin:4px 0 10px;overflow:hidden}
+  .meter i{display:block;height:100%;background:var(--box);transition:width .4s}
+  .lfoot{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:0 18px 18px}
+  @media(max-width:520px){.lbody{grid-template-columns:minmax(0,1fr)}.fig{min-height:160px}}
+  </style>
+  <section class="label" aria-label="계산 결과" aria-live="polite">
+    <div class="lhead"><span>SHIPPING LABEL · 계산 결과</span><b>청구중량</b></div>
+    <div class="lbody">
+      <div>
+        <div style="font-size:14px;font-weight:700">운임 기준 무게</div>
+        <div class="big" id="charge">0<small>kg</small></div>
+        <p class="why" id="why"></p>
+      </div>
+      <div class="fig"><svg id="boxsvg" role="img" aria-label="첫 번째 박스 모양"></svg></div>
+    </div>
+    <div class="div">
+      <label for="divsel">부피중량 기준</label>
+      <select id="divsel">
+        <option value="5000">특송 DHL·FedEx·UPS (÷5000)</option>
+        <option value="6000">항공화물·EMS (÷6000)</option>
+        <option value="custom">직접 입력</option>
+      </select>
+      <input id="cdiv" type="number" inputmode="numeric" value="5000" aria-label="직접 입력 나눗수" hidden>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="cont" id="cont"></div>
+    <div class="lfoot">
+      <span style="font-size:13px;color:var(--soft);align-self:center">특송은 보통 0.5kg 단위로 올림해 청구합니다.</span>
+      <button class="btn dark" id="copy">결과 복사</button>
+    </div>
+  </section>
+
+</div></main>
+
+<style>
+.info{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,3vw,32px)}
+.info h2{font-size:clamp(26px,3vw,34px);margin-bottom:16px}
+.info h3{font-size:18px;margin:0 0 6px}
+.info p{margin:0 0 6px;max-width:68ch}
+.f{background:var(--card);border-left:6px solid var(--box);padding:12px 14px;margin:0 0 6px;border-radius:0 4px 4px 0;font-weight:700;overflow-wrap:anywhere}
+details{border-top:1px dashed var(--soft);padding:12px 0}
+summary{cursor:pointer;font-weight:700;min-height:28px}
+details p{margin:8px 0 0}
+@media(max-width:860px){.info{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--card);border-top:2px solid var(--line)"><div class="wrap">
+  <h2 style="font-size:clamp(28px,3.6vw,40px);margin-bottom:24px">계산 방법</h2>
+  <div class="info">
+    <div>
+      <h3>CBM (세제곱미터)</h3>
+      <p class="f">가로(m) × 세로(m) × 높이(m) × 수량</p>
+      <p>cm로 쟀다면 세 값을 곱한 뒤 1,000,000으로 나눕니다. 40×30×20cm 박스 10개는 0.24 CBM입니다. 해상 LCL 운임과 컨테이너 적재 계획의 기준이 됩니다.</p>
+    </div>
+    <div>
+      <h3>부피중량</h3>
+      <p class="f">가로(cm) × 세로(cm) × 높이(cm) ÷ 5000 또는 6000</p>
+      <p>가볍지만 부피가 큰 화물에 매기는 환산 무게입니다. DHL·FedEx·UPS 같은 특송은 주로 5000, 일반 항공화물과 EMS는 주로 6000을 씁니다.</p>
+    </div>
+    <div>
+      <h3>청구중량</h3>
+      <p class="f">실중량과 부피중량 중 더 큰 값</p>
+      <p>운임은 이 무게로 계산됩니다. 해상 LCL은 1 CBM과 1,000kg 중 큰 쪽(운임톤, R/T)으로 청구하는 경우가 많습니다.</p>
+    </div>
+  </div>
+
+  <h2 style="font-size:clamp(26px,3vw,34px);margin:40px 0 8px">자주 묻는 질문</h2>
+  <details><summary>부피중량이 실중량보다 크면 어떻게 되나요?</summary><p>부피중량으로 운임이 청구됩니다. 화장품 세트, 블랙박스 박스처럼 빈 공간이 많은 포장은 부피중량이 더 나오기 쉬우니 박스 크기를 줄이면 운임을 아낄 수 있습니다.</p></details>
+  <details><summary>5000과 6000 중 어떤 걸 써야 하나요?</summary><p>이용하는 운송사의 기준을 따르세요. 특송 3사는 보통 5000, 항공화물과 EMS는 보통 6000이지만 계약 조건이나 서비스에 따라 다를 수 있어 견적서에서 확인하는 것이 가장 정확합니다.</p></details>
+  <details><summary>inch와 lb로 입력해도 되나요?</summary><p>위쪽 단위 버튼으로 바꿀 수 있습니다. 입력값은 내부에서 cm와 kg으로 바꿔 계산하고, 결과는 선택한 무게 단위로 보여 줍니다.</p></details>
+  <details><summary>컨테이너 적재율은 얼마나 정확한가요?</summary><p>20ft 약 28 CBM, 40ft 약 58 CBM, 40ft HC 약 68 CBM을 실제 적재 가능한 부피로 잡은 대략적인 값입니다. 박스 모양, 팔레트 사용 여부, 무게 제한에 따라 달라집니다.</p></details>
+  <details><summary>입력한 내용은 저장되나요?</summary><p>이 브라우저에만 저장되어 다음에 열었을 때 그대로 남아 있습니다. 서버로 전송되지 않습니다.</p></details>
+</div></section>
+
+<style>
+footer{padding:22px max(5vw,16px);font-size:13px;color:var(--soft)}
+</style>
+<footer><div class="wrap">계산 결과는 참고용이며 실제 운임은 운송사 기준과 견적을 따릅니다.</div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const KEY='cbm-calc-v1';
+let st={u:'cm',w:'kg',div:'5000',cdiv:5000,rows:[{l:40,w:30,h:20,q:10,kg:5}]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&Array.isArray(s.rows)&&s.rows.length)st=Object.assign(st,s)}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+const num=v=>{const n=parseFloat(v);return isFinite(n)&&n>0?n:0};
+const fmt=(n,d=2)=>n.toLocaleString('ko-KR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const toCm=v=>st.u==='in'?v*2.54:v, toKg=v=>st.w==='lb'?v*0.45359237:v, outW=v=>st.w==='lb'?v/0.45359237:v;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function renderRows(){
+  const U=st.u==='in'?'inch':'cm',W=st.w;
+  $('rows').innerHTML=st.rows.map((r,i)=>`<div class="rowc" data-i="${i}">
+    <div class="rh"><span>박스 ${i+1}</span>${st.rows.length>1?`<button class="x" data-del="${i}" aria-label="박스 ${i+1} 삭제">삭제</button>`:''}</div>
+    <div class="fields">
+      ${[['l','가로 '+U],['w','세로 '+U],['h','높이 '+U],['q','수량'],['kg','1박스 무게 '+W]].map(([k,t])=>`<div><label for="f${i}${k}">${t}</label><input id="f${i}${k}" data-k="${k}" type="number" inputmode="decimal" min="0" step="any" value="${esc(r[k]??'')}"></div>`).join('')}
+    </div></div>`).join('');
+}
+
+function calc(){
+  const D=st.div==='custom'?(num(st.cdiv)||5000):+st.div;
+  let cbm=0,act=0,boxes=0;
+  st.rows.forEach(r=>{const q=num(r.q);const v=toCm(num(r.l))*toCm(num(r.w))*toCm(num(r.h));cbm+=v/1e6*q;act+=toKg(num(r.kg))*q;boxes+=q});
+  const vol=cbm*1e6/D, charge=Math.max(act,vol), rounded=Math.ceil(charge*2)/2, rt=Math.max(cbm,act/1000);
+  const W=st.w;
+  $('charge').innerHTML=`${fmt(outW(rounded),1)}<small>${W}</small>`;
+  $('why').textContent=boxes?(vol>act?`부피중량이 실중량보다 ${fmt(outW(vol-act),1)}${W} 더 커서 부피중량으로 청구됩니다.`:`실중량이 부피중량 이상이라 실중량으로 청구됩니다.`):'박스 크기와 수량을 입력하세요.';
+  const s=[['총 CBM',fmt(cbm,3)+' m³'],['총 CFT',fmt(cbm*35.3147,2)+' ft³'],['총 실중량',fmt(outW(act),1)+' '+W],['부피중량 (÷'+D+')',fmt(outW(vol),1)+' '+W],['총 박스 수',fmt(boxes,0)+' 개'],['해상 LCL 운임톤',fmt(rt,3)+' R/T']];
+  $('stats').innerHTML=s.map(([a,b])=>`<div class="stat"><span>${a}</span><strong>${b}</strong></div>`).join('');
+  $('cont').innerHTML=[['20ft',28],['40ft',58],['40ft HC',68]].map(([n,c])=>{const p=cbm/c*100;return `<div style="display:flex;justify-content:space-between;font-size:14px"><span>${n} 컨테이너 (약 ${c} CBM)</span><b>${fmt(p,1)}%</b></div><div class="meter"><i style="width:${Math.min(p,100)}%;${p>100?'background:var(--red)':''}"></i></div>`}).join('');
+  drawBox();save();
+  return {cbm,act,vol,rounded,rt,D,boxes};
+}
+
+const svg=$('boxsvg');
+function drawBox(){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const r=st.rows[0]||{};let l=num(r.l)||1,w=num(r.w)||1,h=num(r.h)||1;
+  const c=Math.cos(Math.PI/6),sn=Math.sin(Math.PI/6);
+  const bw=(l+w)*c, bh=(l+w)*sn+h, k=Math.min((W-40)/bw,(H-36)/bh);
+  const ox=W/2+(w-l)*c*k/2, oy=H/2+h*k/2-8;
+  const P=(x,y,z)=>[ox+(x-y)*c*k,oy-(l+w)*sn*k/2+(x+y)*sn*k-z*k];
+  const pt=a=>a.map(p=>p.join(',')).join(' ');
+  const top=[P(0,0,h),P(l,0,h),P(l,w,h),P(0,w,h)],right=[P(l,0,0),P(l,w,0),P(l,w,h),P(l,0,h)],left=[P(0,w,0),P(l,w,0),P(l,w,h),P(0,w,h)];
+  const shadow=[P(0,0,0),P(l,0,0),P(l,w,0),P(0,w,0)];
+  const tapeA=P(l/2,0,h),tapeB=P(l/2,w,h),tapeC=P(l/2,w,0);
+  const U=st.u==='in'?'in':'cm',m1=P(l/2,w,0),m2=P(l,w/2,0);
+  svg.innerHTML=`<polygon points="${pt(shadow)}" fill="#000" opacity=".12" transform="translate(6,6)"/>
+  <polygon points="${pt(left)}" fill="var(--box)"/><polygon points="${pt(right)}" fill="var(--box)" style="filter:brightness(.82)"/>
+  <polygon points="${pt(top)}" fill="var(--box)" style="filter:brightness(1.15)"/>
+  <polyline points="${pt([tapeA,tapeB,tapeC])}" fill="none" stroke="#e9d2a6" stroke-width="${Math.max(4,k*Math.min(l,w)*.08)}" opacity=".9"/>
+  <polygon points="${pt(top)}" fill="none" stroke="var(--line)" stroke-width="1.5"/><polygon points="${pt(left)}" fill="none" stroke="var(--line)" stroke-width="1.5"/><polygon points="${pt(right)}" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+  <text x="${m1[0]-6}" y="${m1[1]+18}" text-anchor="end" font-size="12" fill="var(--soft)">${esc(fmt(num(r.l),0))}${U}</text>
+  <text x="${m2[0]+6}" y="${m2[1]+18}" font-size="12" fill="var(--soft)">${esc(fmt(num(r.w),0))}${U}</text>`;
+}
+const ro=new ResizeObserver(drawBox);ro.observe(svg);
+
+function setUnits(){
+  $('u-cm').setAttribute('aria-pressed',st.u==='cm');$('u-in').setAttribute('aria-pressed',st.u==='in');
+  $('w-kg').setAttribute('aria-pressed',st.w==='kg');$('w-lb').setAttribute('aria-pressed',st.w==='lb');
+  $('divsel').value=st.div;$('cdiv').hidden=st.div!=='custom';$('cdiv').value=st.cdiv;
+}
+const conv=(keys,f)=>st.rows.forEach(r=>keys.forEach(k=>{const n=parseFloat(r[k]);if(isFinite(n))r[k]=+f(n).toFixed(2)}));
+$('u-cm').onclick=()=>{if(st.u==='cm')return;conv(['l','w','h'],v=>v*2.54);st.u='cm';setUnits();renderRows();calc()};
+$('u-in').onclick=()=>{if(st.u==='in')return;conv(['l','w','h'],v=>v/2.54);st.u='in';setUnits();renderRows();calc()};
+$('w-kg').onclick=()=>{if(st.w==='kg')return;conv(['kg'],v=>v*0.45359237);st.w='kg';setUnits();renderRows();calc()};
+$('w-lb').onclick=()=>{if(st.w==='lb')return;conv(['kg'],v=>v/0.45359237);st.w='lb';setUnits();renderRows();calc()};
+$('rows').addEventListener('input',e=>{const t=e.target,row=t.closest('.rowc');if(!row||!t.dataset.k)return;st.rows[+row.dataset.i][t.dataset.k]=t.value;calc()});
+$('rows').addEventListener('click',e=>{const d=e.target.dataset.del;if(d==null)return;st.rows.splice(+d,1);renderRows();calc()});
+$('add').onclick=()=>{st.rows.push({l:'',w:'',h:'',q:1,kg:''});renderRows();calc();const n=st.rows.length-1;const f=$('f'+n+'l');if(f)f.focus()};
+$('preset').onchange=e=>{const v=e.target.value;if(!v)return;let [l,w,h]=v.split(',').map(Number);if(st.u==='in'){l=+(l/2.54).toFixed(2);w=+(w/2.54).toFixed(2);h=+(h/2.54).toFixed(2)}
+  const last=st.rows[st.rows.length-1];if(last&&!num(last.l)&&!num(last.w)&&!num(last.h))Object.assign(last,{l,w,h});else st.rows.push({l,w,h,q:1,kg:''});e.target.value='';renderRows();calc()};
+$('reset').onclick=()=>{st.rows=[{l:'',w:'',h:'',q:1,kg:''}];renderRows();calc()};
+$('divsel').onchange=e=>{st.div=e.target.value;setUnits();calc()};
+$('cdiv').oninput=e=>{st.cdiv=e.target.value;calc()};
+$('copy').onclick=async()=>{const r=calc(),W=st.w;
+  const txt=`[CBM·부피중량 계산 결과]\n총 박스: ${fmt(r.boxes,0)}개\n총 CBM: ${fmt(r.cbm,3)} m³\n실중량: ${fmt(outW(r.act),1)} ${W}\n부피중량(÷${r.D}): ${fmt(outW(r.vol),1)} ${W}\n청구중량: ${fmt(outW(r.rounded),1)} ${W}\n해상 운임톤: ${fmt(r.rt,3)} R/T`;
+  try{await navigator.clipboard.writeText(txt);$('copy').textContent='복사됨'}catch(e){$('copy').textContent='복사 실패'}
+  setTimeout(()=>$('copy').textContent='결과 복사',1500)};
+setUnits();renderRows();calc();
+}
+</script>
+</body>
+</html>
